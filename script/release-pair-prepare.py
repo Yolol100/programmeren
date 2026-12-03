@@ -10,7 +10,6 @@ from pathlib import Path
 import re
 import shutil
 import stat
-import sys
 import zipfile
 
 MAX_FILES = 3000
@@ -18,6 +17,17 @@ WORDPRESS_CORE_REF = 'WordPress/WordPress#7.1.4'
 MARIADB_VERSION = '11.4.13'
 MAX_UNCOMPRESSED = 512 * 1024 * 1024
 SAFE_MEMBER = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+
+
+def _sha256_file(path: Path) -> bytes:
+    """Hash a file in bounded chunks without loading it into memory."""
+    digest = hashlib.sha256()
+    buffer = bytearray(1024 * 1024)
+    view = memoryview(buffer)
+    with path.open("rb", buffering=0) as stream:
+        while length := stream.readinto(buffer):
+            digest.update(view[:length])
+    return digest.digest()
 
 
 def extract_release(source: Path, destination: Path, kind: str) -> tuple[str, str]:
@@ -61,7 +71,7 @@ def extract_release(source: Path, destination: Path, kind: str) -> tuple[str, st
                 raise ValueError("plugin: missing bootstrap header")
         destination.mkdir(parents=True, exist_ok=True)
         archive.extractall(destination)
-    return slug, hashlib.sha256(source.read_bytes()).hexdigest()
+    return slug, _sha256_file(source).hex()
 
 
 def plugin_tree_fingerprint(directory: Path) -> str:
@@ -73,7 +83,7 @@ def plugin_tree_fingerprint(directory: Path) -> str:
         digest.update(len(relative).to_bytes(4, "big"))
         digest.update(relative)
         if member.is_file():
-            digest.update(hashlib.sha256(member.read_bytes()).digest())
+            digest.update(_sha256_file(member))
     return digest.hexdigest()
 
 
