@@ -153,3 +153,5 @@ Een groene run bewijst alleen de werkelijk uitgevoerde statische en controlled-r
 ## Self-test en contract
 
 `.audit/fixtures/programmeren-audit-fixture` is de minimale veilige fixture. `Toolkit Contract` valideert de audittooling, profielrouting, immutable target-provenance, verplichte SBOM-evidence, onderhoudsconventies en de regel dat concrete request-state niet op de default branch staat.
+
+<!-- Temporary required-check verification; do not merge. -->
